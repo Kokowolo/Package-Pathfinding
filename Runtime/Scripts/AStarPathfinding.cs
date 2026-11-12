@@ -5,7 +5,7 @@
  * 
  * Additional Comments:
  *      The original version of this file can be found here: https://catlikecoding.com/unity/tutorials/hex-map/ within Catlike Coding's 
- *      tutorial series: Hex Map; this file has been updated it to better fit this project
+ *      tutorial series: Hex Map; this file has been updated to better fit this project
  *
  *		File Line Length: ~140
  */
@@ -45,11 +45,6 @@ namespace Kokowolo.Pathfinding
         /*██████████████████████████████████████████████████████████*/
         #region Properties
 
-        /// <summary>
-        /// The A* pathfinding rules of the current search.
-        /// </summary>
-        public static IPathfinding Pathfinding { get; set; }
-
         public static int SearchFrontierPhase { get; private set; }
         public static NodePath SearchPath = new NodePath();
 
@@ -57,7 +52,8 @@ namespace Kokowolo.Pathfinding
         /*██████████████████████████████████████████████████████████*/
         #region Functions
 
-        public static bool TryAddNodeToPath(IPathfinder pathfinder, INode target, NodePath path, int maxDistance = int.MaxValue)
+        public static bool TryAddNodeToPath(
+            IPathfinding pathfinding, IPathfinder pathfinder, INode target, NodePath path, int maxDistance = int.MaxValue)
         {
             if (!path.IsValid) return false;
 
@@ -66,23 +62,28 @@ namespace Kokowolo.Pathfinding
             if (path.Penultimate == target)
             {
                 path.RemoveAt(path.Length - 1);
-                return path.IsValid && path.Length < maxDistance;
+                return path.IsValid && path.Distance < maxDistance;
             }
-            else if (!Pathfinding.CanCreatePathsWithRepeatNodes && path.Contains(target))
+            else if (!pathfinding.CanCreatePathsWithRepeatNodes && path.Contains(target))
             {
                 // FIXME: no option exists that allows for a path to go back and forth on two nodes because the Penultimate is removed
                 return false; 
             }
             else if (pathfinder.IsValidMove(path.End, target))
             {
+                // HACK: removed the code here because it makes no sense
                 // Is Distance/MoveCost Too Much?
-                path.Start.PathFrom = path.End.PathFrom; // stores End.PathFrom within Start.PathFrom (currently unused)
-                path.End.PathFrom = path.Penultimate;
+                // path.Start.PathFrom = path.End.PathFrom; // stores End.PathFrom within Start.PathFrom (currently unused)
+                // path.End.PathFrom = path.Penultimate;
+                // path.Add(target, pathfinder.GetMoveCost(path.End, target));
+                // path.End.PathFrom = path.Start.PathFrom; // returns original End.PathFrom value
+
+                // Is Distance/MoveCost Too Much?
+                target.PathFrom = path.End;
                 path.Add(target, pathfinder.GetMoveCost(path.End, target));
-                path.End.PathFrom = path.Start.PathFrom; // returns original End.PathFrom value
 
                 // Make Sure Path Hasn't Gotten Too Long
-                return path.Length < maxDistance;
+                return path.Distance < maxDistance;
             }
             else
             {
@@ -168,7 +169,7 @@ namespace Kokowolo.Pathfinding
             return SearchPath;
         }
 
-        public static List<INode> GetAllSearchedNodes(IPathfinder pathfinder, INode start, int maxDistance)
+        public static List<INode> GetAllSearchedNodes(IPathfinder pathfinder, INode start, int maxDistance = int.MaxValue)
         {
             GetPath(pathfinder, start, null, maxDistance);
             return searchedNodes;

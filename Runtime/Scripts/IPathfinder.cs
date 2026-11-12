@@ -32,10 +32,6 @@ namespace Kokowolo.Pathfinding
         /// Gets a new list of neighbors from iNode.
         /// </summary>
         public IEnumerable<INode> GetNeighborsFrom(INode iNode);
-        // {
-        //     // NOTE: this may change based on pathfinding configuration, i.e. a node's unit using its GetNeighbors() vs what's below
-        //     return iNode.GetNeighbors();
-        // }
 
         // /// <summary>
         // /// Efficiently checks to see if the current path is too long (i.e. path.Distance > maxDistance).
@@ -46,9 +42,6 @@ namespace Kokowolo.Pathfinding
         /// Can the IPathfinder traverse between these two nodes.
         /// </summary>
         public bool IsValidMove(INode from, INode to);
-        // {
-        //     return start.HasNeighbor(end);
-        // }
 
         #endregion
         /*██████████████████████████████████████████████████████████*/

@@ -22,7 +22,7 @@ namespace Kokowolo.Pathfinding
         /*██████████████████████████████████████████████████████████*/
         #region Fields
 
-        [SerializeField] List<INode> list;
+        [SerializeField] List<INode> list; // HACK: this could be a list node & linked list structure
         [SerializeField] List<int> distances;
 
         #endregion
@@ -61,8 +61,8 @@ namespace Kokowolo.Pathfinding
             if (disposed) return;
             disposed = true;
             GC.SuppressFinalize(this);
-            ListPool.Add(list);
-            ListPool.Add(distances);
+            ListPool.Release(ref list);
+            ListPool.Release(ref distances);
         }
 
         public void Clear()
