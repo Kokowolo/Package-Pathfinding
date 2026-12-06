@@ -26,36 +26,36 @@ namespace Kokowolo.Pathfinding
         public bool IsVisitable { get; set; }
 
         /// <summary>
-        /// (G cost) Property used for tracking a tile's distance from a source tile.
+        /// (G cost) Property used for tracking a node's distance from a source node.
         /// </summary>
         public int Distance { get; set; }
 
         /// <summary>
-        /// (H Cost) Reference to a tile's optimal/potential distance from a source tile; this value can be used to gauge the possible 
-        /// distance this tile is from the source tile and will return the lowest potential distance cost.
+        /// (H Cost) Reference to a node's optimal/potential distance from a source node; this value can be used to gauge the possible 
+        /// distance this node is from the source node and will return the lowest potential distance cost.
         /// </summary>
         public int SearchHeuristic { get; set; }
 
         /// <summary>
-        /// (F Cost) Reference to a tile's distance priority for when it should be evaluated in the search relative to other tiles; this 
-        /// value is determined by a tile's current distance from the source tile and the search heuristic.
+        /// (F Cost) Reference to a node's distance priority for when it should be evaluated in the search relative to other nodes; this 
+        /// value is determined by a node's current distance from the source node and the search heuristic.
         /// </summary>
         public static int GetSearchPriority(INode iNode) => iNode.Distance + iNode.SearchHeuristic;
 
         /// <summary>
-        /// A reference tracker to a tile's previous neighbor that updated this tile's distance from a source tile; this value can be 
-        /// recursively used to trace the path from a tile to the starting source tile.
+        /// A reference tracker to a node's previous neighbor that updated this node's distance from a source node; this value can be 
+        /// recursively used to trace the path from a node to the starting source node.
         /// </summary>
         public INode PathFrom { get; set; }
 
         /// <summary>
-        /// A reference to a tile's adjacent neighbor in the linked list data structure of the PathfindingNodePriorityQueue object; if this 
+        /// A reference to a node's adjacent neighbor in the linked list data structure of the PathfindingNodePriorityQueue object; if this 
         /// property is null, then the cell has no neighbor in the queue.
         /// </summary>
         public INode NextWithSamePriority { get; set; }
 
         /// <summary>
-        /// Tracker of which phase of the search a tile is in; either not yet in the frontier [0], currently part of the frontier [1], or 
+        /// Tracker of which phase of the search a node is in; either not yet in the frontier [0], currently part of the frontier [1], or 
         /// behind the frontier [2].
         /// </summary>
         public int SearchPhase { get; set; }
@@ -64,8 +64,8 @@ namespace Kokowolo.Pathfinding
     public static class INodeExtensions
     {
         /// <summary>
-        /// (F Cost) Reference to a tile's distance priority for when it should be evaluated in the search relative to other tiles; this 
-        /// value is determined by a tile's current distance from the source tile and the search heuristic.
+        /// (F Cost) Reference to a node's distance priority for when it should be evaluated in the search relative to other nodes; this 
+        /// value is determined by a node's current distance from the source node and the search heuristic.
         /// </summary>
         public static int GetSearchPriority(this INode iNode)
         {

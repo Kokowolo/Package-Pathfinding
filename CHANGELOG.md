@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.0.26] - 2026-12-05
+### Changed
+* naming of several functions within `AStarPathfinding`
+* comments within `INode`
+### Fixed
+* fixed not implemented exception where `IPathfinder` could not have repeat nodes
+* `TryGetPreexistingPath` to fail on invalid path requests
+* small optimizations
+### Removed
+* `IPathfinding` for the time being
+
 ## [0.0.25] - 2026-11-12
 ### Changed
 * `AStarPathfinding.GetAllSearchedNodes` allowing for optional `maxDistance` param

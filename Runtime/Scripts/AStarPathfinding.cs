@@ -16,6 +16,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+using Kokowolo.Utilities;
+
 namespace Kokowolo.Pathfinding
 {
     public static class AStarPathfinding
@@ -52,43 +54,43 @@ namespace Kokowolo.Pathfinding
         /*██████████████████████████████████████████████████████████*/
         #region Functions
 
-        public static bool TryAddNodeToPath(
-            IPathfinding pathfinding, IPathfinder pathfinder, INode target, NodePath path, int maxDistance = int.MaxValue)
+        /// <summary>
+        /// Tries to extend path by one step onto target. This never searches and never changes a node's search data (i.e. PathFrom), so a
+        /// prior search stays usable. If false, path is returned unaltered.
+        /// <para>
+        /// If target is the node before path's end, then path steps back (its end is removed) unless canCreatePathsWithRepeatNodes, in
+        /// which case target is added again so that path goes back and forth (i.e. A -> B -> A).
+        /// </para>
+        /// </summary>
+        public static bool TryAddNodeToPath(IPathfinder pathfinder, INode target, NodePath path,
+            int maxDistance = int.MaxValue, bool canCreatePathsWithRepeatNodes = false)
         {
-            if (!path.IsValid) return false;
+            if (target == null || !path.IsValid) return false;
 
-            // if (!path.End.Node.HasNeighbor(target)) return false;
+            INode end = path.End;
+            if (target == end) return true; // path already ends on target
 
-            if (path.Penultimate == target)
+            if (!canCreatePathsWithRepeatNodes)
             {
-                path.RemoveAt(path.Length - 1);
-                return path.IsValid && path.Distance < maxDistance;
-            }
-            else if (!pathfinding.CanCreatePathsWithRepeatNodes && path.Contains(target))
-            {
-                // FIXME: no option exists that allows for a path to go back and forth on two nodes because the Penultimate is removed
-                return false; 
-            }
-            else if (pathfinder.IsValidMove(path.End, target))
-            {
-                // HACK: removed the code here because it makes no sense
-                // Is Distance/MoveCost Too Much?
-                // path.Start.PathFrom = path.End.PathFrom; // stores End.PathFrom within Start.PathFrom (currently unused)
-                // path.End.PathFrom = path.Penultimate;
-                // path.Add(target, pathfinder.GetMoveCost(path.End, target));
-                // path.End.PathFrom = path.Start.PathFrom; // returns original End.PathFrom value
+                // step back onto the previous node
+                if (target == path.Penultimate)
+                {
+                    path.RemoveAt(path.Length - 1);
+                    return true;
+                }
 
-                // Is Distance/MoveCost Too Much?
-                target.PathFrom = path.End;
-                path.Add(target, pathfinder.GetMoveCost(path.End, target));
+                if (path.Contains(target)) return false;
+            }
 
-                // Make Sure Path Hasn't Gotten Too Long
-                return path.Distance < maxDistance;
-            }
-            else
-            {
-                return false;
-            }
+            // NOTE: the pathfinder decides whether end to target is a legal step, which includes whether the two are within reach
+            if (!pathfinder.IsValidMove(end, target)) return false;
+
+            // make sure path won't get too long; path.Distance is used since path may have taken a longer route than the search did
+            int moveCost = pathfinder.GetMoveCost(end, target);
+            if (path.Distance + moveCost > maxDistance) return false;
+
+            path.Add(target, moveCost);
+            return true;
         }
 
         // public static bool TryReduceOutsideMovementRangePath(IPathfinder pathfinder, NodePath path)
@@ -102,7 +104,7 @@ namespace Kokowolo.Pathfinding
         //     return hasReduced;
         // }
 
-        public static NodePath GetPath(IPathfinder pathfinder, INode start, INode end, int maxDistance = int.MaxValue)
+        public static NodePath Search(IPathfinder pathfinder, INode start, INode end, int maxDistance = int.MaxValue)
         {
             OnStartSearch?.Invoke();
 
@@ -128,14 +130,14 @@ namespace Kokowolo.Pathfinding
                 // check if we've found the target node
                 if (current == end) 
                 {
-                    SetSearchPath(start, end);
+                    TryGetPreexistingPath(start, end, SearchPath);
                     return SearchPath;
                 }
 
                 foreach (INode neighbor in pathfinder.GetNeighborsFrom(current))
                 {
-                    // check if the neighbors are valid nodes to search
-                    if (!IsValidMoveBetweenNodes(pathfinder, current, neighbor)) continue;
+                    // check if the neighbors are valid nodes to search; invalid if already out of the queue or if not valid move
+                    if (neighbor.SearchPhase > SearchFrontierPhase || !pathfinder.IsValidMove(current, neighbor)) continue;
                     
                     // if they are valid, calculate distance and add them to the queue
                     int moveCost = pathfinder.GetMoveCost(current, neighbor);
@@ -169,19 +171,10 @@ namespace Kokowolo.Pathfinding
             return SearchPath;
         }
 
-        public static List<INode> GetAllSearchedNodes(IPathfinder pathfinder, INode start, int maxDistance = int.MaxValue)
+        public static List<INode> SearchAllFrom(IPathfinder pathfinder, INode start, int maxDistance = int.MaxValue)
         {
-            GetPath(pathfinder, start, null, maxDistance);
+            Search(pathfinder, start, null, maxDistance);
             return searchedNodes;
-        }
-
-        /// <summary>
-        /// this is to specifically be called after GetAllSearchedNodes to avoid having to search again
-        /// </summary>
-        public static NodePath GetPreexistingPath(INode start, INode end)
-        {
-            SetSearchPath(start, end);
-            return SearchPath;
         }
 
         static void UpdateNode(INode iNode, int searchPhase, int distance, INode pathFrom)
@@ -195,22 +188,28 @@ namespace Kokowolo.Pathfinding
             OnNodeUpdated?.Invoke(args);
         }
 
-        static void SetSearchPath(INode start, INode end)
+        /// <summary>
+        /// Gets the path after <see cref="SearchAllFrom"/> was called to avoid having to search again. Notably it may not be able to find a
+        /// path in which path is returned unaltered.
+        /// </summary>
+        public static bool TryGetPreexistingPath(INode start, INode end, NodePath path)
         {
-            SearchPath.Clear();
-            List<INode> path = new List<INode>();
-            for (INode iNode = end; iNode != start; iNode = iNode.PathFrom) path.Add(iNode);
-            path.Add(start);
-            path.Reverse();
-            SearchPath.Copy(path);
-        }
-
-        static bool IsValidMoveBetweenNodes(IPathfinder pathfinder, INode start, INode end)
-        {
-            // invalid if end is null or if the node is already out of the queue
-            if (end.SearchPhase > SearchFrontierPhase) return false;
-
-            return pathfinder.IsValidMove(start, end);
+            if (start == null || end == null) return false;
+            if (start == end || end.SearchPhase < start.SearchPhase) return false;
+            List<INode> p = ListPool.Get<INode>();
+            INode curr;
+            for (curr = end; curr != null && curr != start; curr = curr.PathFrom) 
+            {
+                p.Add(curr);
+            }
+            if (curr != null)
+            {
+                p.Add(start);
+                p.Reverse();
+                path.Copy(p);
+            }
+            ListPool.Release(ref p);
+            return curr != null;
         }
 
         #endregion
