@@ -10,8 +10,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-
+using UnityEngine.UI;
 using TMPro;
+
 using Kokowolo.Utilities;
 
 namespace Kokowolo.Pathfinding
@@ -26,6 +27,7 @@ namespace Kokowolo.Pathfinding
         [SerializeField] TextMeshProUGUI gCostText;
         [SerializeField] TextMeshProUGUI hCostText;
         [SerializeField] TextMeshProUGUI fCostText;
+        [SerializeField] Image background; // optional
 
         #endregion
         /*██████████████████████████████████████████████████████████*/
@@ -37,6 +39,7 @@ namespace Kokowolo.Pathfinding
         public static Color ColorSearchFrontier = new Color(0, 1, 0, 0.7f); // green
         public static Color ColorBehindSearchFrontier = new Color(1f, 0.92f, 0.016f, 0.7f); // yellow
         public static Color ColorUnsearched = new Color(1, 1, 1, 0.25f); // white
+        public static float BackgroundAlpha = 0.2f;
 
         #endregion
         /*██████████████████████████████████████████████████████████*/
@@ -52,15 +55,25 @@ namespace Kokowolo.Pathfinding
             transform.localScale *= scale;
         }
 
+        /// <summary>
+        /// Refreshes to INode's current search values
+        /// </summary>
         public void Refresh(Vector3 position, Quaternion rotation, int searchFrontierPhase)
         {
-            transform.position = position;
-            transform.rotation = rotation;
+            Refresh(position, rotation, searchFrontierPhase, INode.SearchPhase, INode.Distance, INode.SearchHeuristic);
+        }
+
+        /// <summary>
+        /// Refreshes to the given search values rather than INode's current ones, i.e. to show how INode was earlier in a search
+        /// </summary>
+        public void Refresh(Vector3 position, Quaternion rotation, int searchFrontierPhase, int searchPhase, int distance, int searchHeuristic)
+        {
+            transform.SetPositionAndRotation(position, rotation);
             gameObject.SetActive(INode.IsExplorable);
-            
-            SetTextColor(GetPathfindingColor(searchFrontierPhase));        
-        
-            if (INode.SearchPhase < searchFrontierPhase)
+
+            SetTextColor(GetPathfindingColor(searchFrontierPhase, searchPhase));
+
+            if (searchPhase < searchFrontierPhase)
             {
                 gCostText.text = "";
                 hCostText.text = "";
@@ -68,9 +81,9 @@ namespace Kokowolo.Pathfinding
             }
             else
             {
-                gCostText.text = "G:" + INode.Distance.ToString();
-                hCostText.text = "H:" + INode.SearchHeuristic.ToString();
-                fCostText.text = "F:" + INode.GetSearchPriority().ToString();
+                gCostText.text = "G:" + distance.ToString();
+                hCostText.text = "H:" + searchHeuristic.ToString();
+                fCostText.text = "F:" + (distance + searchHeuristic).ToString();
             }
         }
 
@@ -87,23 +100,24 @@ namespace Kokowolo.Pathfinding
             gCostText.color = color;
             hCostText.color = color;
             fCostText.color = color;
+            if (background) background.color = color.WithAlpha(BackgroundAlpha);
         }
 
-        Color GetPathfindingColor(int searchFrontierPhase)
+        Color GetPathfindingColor(int searchFrontierPhase, int searchPhase)
         {
-            if (!INode.IsExplorable) 
+            if (!INode.IsExplorable || !INode.IsVisitable)
             {
                 return ColorIsNotExplorable;
             }
-            else if (INode.SearchPhase == searchFrontierPhase)
+            else if (searchPhase == searchFrontierPhase)
             {
                 return ColorSearchFrontier;
             }
-            else if (INode.SearchPhase > searchFrontierPhase)
+            else if (searchPhase > searchFrontierPhase)
             {
                 return ColorBehindSearchFrontier;
             }
-            else
+            else // !INode.IsReached
             {
                 return ColorUnsearched;
             }

@@ -55,8 +55,8 @@ namespace Kokowolo.Pathfinding
         public INode NextWithSamePriority { get; set; }
 
         /// <summary>
-        /// Tracker of which phase of the search a node is in; either not yet in the frontier [0], currently part of the frontier [1], or 
-        /// behind the frontier [2].
+        /// Tracker of which phase of the search a node is in, relative to <see cref="AStarPathfinding.SearchFrontierPhase"/>; either not 
+        /// yet in the frontier (less than), currently part of the frontier (equal to), or behind the frontier (greater than).
         /// </summary>
         public int SearchPhase { get; set; }
     }
@@ -70,6 +70,16 @@ namespace Kokowolo.Pathfinding
         public static int GetSearchPriority(this INode iNode)
         {
             return iNode.Distance + iNode.SearchHeuristic;
+        }
+
+        public static bool IsReached(this INode iNode)
+        {
+            return iNode.SearchPhase >= AStarPathfinding.SearchFrontierPhase; // includes frontier nodes, whose distance may not be final
+        }
+
+        public static bool IsSearched(this INode iNode)
+        {
+            return iNode.SearchPhase > AStarPathfinding.SearchFrontierPhase; // exists in AStarPathfinding.SearchedNodes
         }
     }
 }

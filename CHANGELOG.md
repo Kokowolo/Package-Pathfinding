@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.0.27] - 2026-12-07
+### Added
+* `IsReached` and `IsSearched` to `INodeExtensions` to check current search status of `INodes`
+* `AStarPathfinding.TryAdjustOrReplacePath`
+* optional background image to `DebugNodeObject`
+### Changed
+* naming of all functions within `AStarPathfinding`
+* `DebugNodeObject` to use snapshot value data rather than current `INode` data
+### Fixed
+* error in `AStarPathfinding.UpdateNode` occurring before the refreshing all `INode` members
+### Removed
+* `SearchPath` and `OnNodeUpdatedEventArgs` from `AStarPathfinding`
+
 ## [0.0.26] - 2026-12-05
 ### Changed
 * naming of several functions within `AStarPathfinding`
